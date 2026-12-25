@@ -1,0 +1,25 @@
+# Run on: master. Starts HDFS, YARN and the raw stream at every boot, and stops
+# HDFS and YARN cleanly when the VM shuts down (including Azure auto-shutdown).
+#
+#   sudo install -m 755 deploy/cluster.sh /usr/local/bin/opensky-cluster
+#   sudo cp deploy/hadoop-cluster.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable hadoop-cluster
+#   journalctl -u hadoop-cluster -b        # what happened at the last boot
+[Unit]
+Description=HDFS + YARN for the OpenSky pipeline
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=adm-mcsc
+Environment=REPO=/opt/air-traffic-monitor
+# Workers can boot several minutes after the master: wait up to 15 min for them.
+ExecStart=/usr/local/bin/opensky-cluster start --wait 900 --with-stream
+ExecStop=/usr/local/bin/opensky-cluster stop
+TimeoutStartSec=1800
+TimeoutStopSec=180
+
+[Install]
+WantedBy=multi-user.target
